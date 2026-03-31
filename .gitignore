@@ -49,4 +49,4 @@ client/.clerk/
 server/uploads/*
 
 # exception to the rule
-# !server/uploads/.gitkeep 
+!server/uploads/.gitkeep 
