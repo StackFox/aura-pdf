@@ -1,3 +1,4 @@
+import ChatComponent from "./components/chat";
 import FileUploadComponent from "./components/file-upload";
 
 export default function Home() {
@@ -7,7 +8,9 @@ export default function Home() {
         <div className="flex items-center justify-center min-h-screen">
           <FileUploadComponent />
         </div>
-        <div className="border-l">2</div>
+        <div className="border-l">
+          <ChatComponent />
+        </div>
       </div>
     </div>
   );
