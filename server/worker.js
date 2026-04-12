@@ -15,6 +15,7 @@ const worker = new Worker('file-upload-queue', async job => {
     {
         console.log('JOB: ', job.data)
         const data = JSON.parse(job.data)
+        await job.updateProgress(5)
         /*
             Path: data.path,
             read the pdf from path,
@@ -27,6 +28,7 @@ const worker = new Worker('file-upload-queue', async job => {
         const pdfBuffer = await fs.readFile(data.path);
         const pdfData = new Uint8Array(pdfBuffer);
         const pdf = await getDocument({ data: pdfData }).promise;
+        await job.updateProgress(20)
 
         const docs = [];
         for (let i = 1; i <= pdf.numPages; i++) {
@@ -42,6 +44,11 @@ const worker = new Worker('file-upload-queue', async job => {
                     filename: data.filename,
                 }
             }));
+
+            if (i % 2 === 0 || i === pdf.numPages) {
+                const parseProgress = 20 + Math.floor((i / pdf.numPages) * 30)
+                await job.updateProgress(Math.min(parseProgress, 50))
+            }
         }
 
         console.log('\nDOCS[0]:\n', docs[0])
@@ -53,6 +60,7 @@ const worker = new Worker('file-upload-queue', async job => {
         });
 
         const allSplits = await textSplitter.splitDocuments(docs);
+        await job.updateProgress(65)
 
         console.log("\n\nAllsplits.length: ", allSplits.length);
 
@@ -69,8 +77,10 @@ const worker = new Worker('file-upload-queue', async job => {
                 collectionName: "pdf-docs",
             }
         );
+        await job.updateProgress(80)
 
         await vectorStore.addDocuments(allSplits);
+        await job.updateProgress(100)
         console.log('✅ All Docs added to store')
     }
 }, {

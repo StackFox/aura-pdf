@@ -53,18 +53,46 @@ app.post('/upload/pdf', upload.single('pdf'), async (req, res) => {
   }
 
   try {
-    await queue.add('file-ready', JSON.stringify({
+    const job = await queue.add('file-ready', JSON.stringify({
       filename: req.file.originalname,
       source: req.file.destination,
       path: req.file.path,
     }))
 
-    return res.status(200).json({ message: 'file uploaded successfully' })
+    return res.status(200).json({
+      message: 'file uploaded successfully',
+      jobId: job.id,
+    })
   } catch (error) {
     console.error('Failed to enqueue uploaded file:', error)
     return res.status(503).json({
       message: 'Upload received but queue service is unavailable. Start Valkey/Redis and retry.',
     })
+  }
+})
+
+app.get('/upload/status/:jobId', async (req, res) => {
+  const { jobId } = req.params
+
+  try {
+    const job = await queue.getJob(jobId)
+
+    if (!job) {
+      return res.status(404).json({ message: 'job not found' })
+    }
+
+    const state = await job.getState()
+    const progress = typeof job.progress === 'number' ? job.progress : 0
+
+    return res.status(200).json({
+      jobId,
+      state,
+      progress,
+      failedReason: job.failedReason ?? null,
+    })
+  } catch (error) {
+    console.error('GET /upload/status failed:', error)
+    return res.status(500).json({ message: 'failed to fetch upload status' })
   }
 })
 

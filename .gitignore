@@ -50,3 +50,6 @@ server/uploads/*
 
 # exception to the rule
 !server/uploads/.gitkeep 
+
+# stitch
+stitch.md
